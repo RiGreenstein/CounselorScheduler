@@ -1,10 +1,14 @@
 name: Build installers
 
 # Run by hand from the Actions tab, or automatically when a version tag (v0.1.0) is pushed.
+# A version tag also publishes a GitHub Release with the installers for all three systems attached.
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+
+permissions:
+  contents: write # needed to create the Release
 
 jobs:
   build:
@@ -33,3 +37,14 @@ jobs:
             dist/*.dmg
             dist/*.AppImage
             dist/*.deb
+      - name: Attach installers to the Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The three systems build at once; whichever gets here first creates the Release.
+          gh release create "$GITHUB_REF_NAME" --title "Counselor Scheduler $GITHUB_REF_NAME" --generate-notes || true
+          shopt -s nullglob
+          files=(dist/*.exe dist/*.dmg dist/*.AppImage dist/*.deb)
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
