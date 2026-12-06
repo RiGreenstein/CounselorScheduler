@@ -109,15 +109,17 @@ function StudentList({ routeKey }: { routeKey: string }) {
           Name or ID
           <input type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Type a name or student ID" autoFocus />
         </label>
-        <label className="field">
-          Counselor
-          <select value={f.counselor} onChange={(e) => set({ counselor: e.target.value })}>
-            <option value="">All counselors</option>
-            {counselors().map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        {store.lead && (
+          <label className="field">
+            Counselor
+            <select value={f.counselor} onChange={(e) => set({ counselor: e.target.value })}>
+              <option value="">All counselors</option>
+              {counselors().map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           Grade
           <select value={f.grade} onChange={(e) => set({ grade: e.target.value })}>

@@ -23,14 +23,16 @@ const fileSafe = (s: string): string => s.replace(/[^a-z0-9]+/gi, '-').replace(/
 const plural = (n: number, one: string, many: string): string => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 export default function Data() {
-  const { state, desktop, folder } = useStore()
+  const { state, desktop, folder, lead } = useStore()
   return (
     <div className="page">
       <PageHead title="Import and export" sub="Get your changes out to Synergy, or bring in fresh school data." />
       {state && <Export />}
       <section className="stack">
         <h2>Import school data</h2>
-        {desktop && !folder ? (
+        {state && !lead ? (
+          <p className="panel">Only the lead counselor can import school data. Sign in with the lead access code to do that.</p>
+        ) : desktop && !folder ? (
           <div className="panel stack">
             <p>First choose the shared school folder. Imported data and every counselor's changes are kept there.</p>
             <div>
@@ -51,11 +53,11 @@ function Export() {
   const store = useStore()
   const state = store.state!
   const all = changeRows(state).length
-  const mineCount = changeRows(state, store.ops, store.me).length
+  const mineCount = changeRows(state, store.ops, store.user).length
   const mine = myStudents()
   const everyone = [...state.students.keys()]
   const problems = (ids: string[]): number => ids.filter((id) => isProblem(store.issues.get(id))).length
-  const who = fileSafe(store.me)
+  const who = fileSafe(store.me || store.user)
 
   return (
     <section className="stack">
@@ -67,12 +69,14 @@ function Export() {
             <p className="muted">Every class to drop and add, student by student, so the changes made here can be entered in Synergy.</p>
           </div>
           <div className="row">
-            <button className="btn primary" disabled={!mineCount} onClick={() => saveText(`synergy-changes-${who}.csv`, changeListCsv(state, store.ops, store.me))}>
+            <button className="btn primary" disabled={!mineCount} onClick={() => saveText(`synergy-changes-${who}.csv`, changeListCsv(state, store.ops, store.user))}>
               My changes ({mineCount.toLocaleString()})
             </button>
-            <button className="btn" disabled={!all} onClick={() => saveText('synergy-changes-everyone.csv', changeListCsv(state))}>
-              Everyone's ({all.toLocaleString()})
-            </button>
+            {store.lead && (
+              <button className="btn" disabled={!all} onClick={() => saveText('synergy-changes-everyone.csv', changeListCsv(state))}>
+                Everyone's ({all.toLocaleString()})
+              </button>
+            )}
           </div>
         </div>
         <div className="export-row">
@@ -84,12 +88,14 @@ function Export() {
             <button className="btn" onClick={() => saveText(`schedule-problems-${who}.csv`, problemListCsv(state, store.issues, mine))}>
               My caseload ({problems(mine).toLocaleString()})
             </button>
-            <button className="btn" onClick={() => saveText('schedule-problems-everyone.csv', problemListCsv(state, store.issues, everyone))}>
-              Everyone ({problems(everyone).toLocaleString()})
-            </button>
+            {store.lead && (
+              <button className="btn" onClick={() => saveText('schedule-problems-everyone.csv', problemListCsv(state, store.issues, everyone))}>
+                Everyone ({problems(everyone).toLocaleString()})
+              </button>
+            )}
           </div>
         </div>
-        <div className="export-row">
+        <div className="export-row" hidden={!store.lead}>
           <div>
             <h3>School data as CSV files</h3>
             <p className="muted">The data as it was imported, in the same files Import reads. Useful as a backup or to see the expected layout.</p>

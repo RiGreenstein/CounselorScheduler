@@ -11,8 +11,10 @@ export interface State {
   requests: Map<string, Request[]>
   /** student id -> section ids */
   sched: Map<string, Set<string>>
-  /** section id -> student ids */
+  /** section id -> student ids (only students this user is allowed to see) */
   roster: Map<string, Set<string>>
+  /** section id -> seats taken by other counselors' students, who are counted but never named here */
+  otherFill: Map<string, number>
 }
 
 export function buildState(snap: Snapshot, ops: Op[] = []): State {
@@ -24,7 +26,8 @@ export function buildState(snap: Snapshot, ops: Op[] = []): State {
     students: new Map(snap.students.map((s) => [s.id, { ...s, accommodations: [...s.accommodations] }])),
     requests: new Map(),
     sched: new Map(snap.students.map((s) => [s.id, new Set<string>()])),
-    roster: new Map(snap.sections.map((s) => [s.id, new Set<string>()]))
+    roster: new Map(snap.sections.map((s) => [s.id, new Set<string>()])),
+    otherFill: new Map()
   }
   for (const s of snap.sections) {
     const list = state.sectionsByCourse.get(s.course)
@@ -116,7 +119,7 @@ export function sectionsOf(state: State, studentId: string): Section[] {
 }
 
 export function fillOf(state: State, sectionId: string): number {
-  return state.roster.get(sectionId)?.size ?? 0
+  return (state.roster.get(sectionId)?.size ?? 0) + (state.otherFill.get(sectionId) ?? 0)
 }
 
 export function courseTitle(state: State, code: string): string {

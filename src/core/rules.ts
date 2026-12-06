@@ -1,5 +1,5 @@
 // Rules checker: a student's schedule in, a list of plain-English issues out. Pure; never changes state.
-import { courseTitle, sectionsOf, semsOf, studentName, type State } from './changelog'
+import { courseTitle, fillOf, sectionsOf, semsOf, studentName, type State } from './changelog'
 import { LUNCH_BLOCK, OFF7, SEMS, type Issue, type Section, type Sem } from './model'
 
 const semName = (sem: Sem) => (sem === 'S1' ? 'semester 1' : 'semester 2')
@@ -296,9 +296,9 @@ export function checkAll(state: State): Map<string, Issue[]> {
 /** Sections holding more students than their seat cap, worst first. */
 export function overCapSections(state: State): { section: Section; fill: number }[] {
   const out: { section: Section; fill: number }[] = []
-  for (const [id, roster] of state.roster) {
-    const section = state.sections.get(id)
-    if (section && roster.size > section.cap) out.push({ section, fill: roster.size })
+  for (const section of state.sections.values()) {
+    const fill = fillOf(state, section.id)
+    if (fill > section.cap) out.push({ section, fill })
   }
   return out.sort((a, b) => b.fill - b.section.cap - (a.fill - a.section.cap))
 }

@@ -25,7 +25,7 @@
   --s5: 24px;
   --s6: 36px;
   --radius: 5px;
-  --rail: 232px;
+  --rail: 208px;
 }
 
 * {
@@ -171,11 +171,10 @@ a {
 }
 
 .page {
-  max-width: 1180px;
-  padding: var(--s5) var(--s6) var(--s6);
+  padding: var(--s4) var(--s5) var(--s5);
   display: flex;
   flex-direction: column;
-  gap: var(--s5);
+  gap: var(--s4);
 }
 
 .page-head {
@@ -315,6 +314,7 @@ a {
 }
 
 input[type='text'],
+input[type='password'],
 input[type='search'],
 input[type='number'],
 select,

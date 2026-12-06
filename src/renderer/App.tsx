@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { chooseFolder, counselors, dismissToast, go, isProblem, loadDemo, myStudents, setMe, showFolder, undo, useStore, type Screen } from './store'
+import { chooseFolder, demoCode, dismissToast, go, isProblem, LEAD, loadDemo, myStudents, setMe, showFolder, signIn, signOut, undo, useStore, type Screen } from './store'
 import Home from './screens/Home'
 import Students from './screens/Students'
 import StudentPage from './screens/StudentPage'
@@ -21,6 +21,8 @@ export default function App() {
   const store = useStore()
   const [find, setFind] = useState('')
   const { state, route } = store
+
+  if (store.locked) return <SignIn />
 
   if (!state && route.screen !== 'data') {
     return (
@@ -112,19 +114,31 @@ export default function App() {
           ))}
         </nav>
         <div className="rail-foot">
-          {state && (
+          {store.lead ? (
             <label className="field">
-              Working as
+              Lead counselor, viewing
               <select value={store.me} onChange={(e) => setMe(e.target.value)}>
-                {counselors().map((c) => (
+                <option value="">Every caseload</option>
+                {store.names.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </label>
+          ) : (
+            store.user && (
+              <span>
+                Signed in as <strong>{store.user}</strong>
+              </span>
+            )
           )}
           <button className="btn" disabled={!store.canUndo} onClick={undo}>
             Undo last change
           </button>
+          {store.user && (
+            <button className="btn" onClick={signOut}>
+              Sign out
+            </button>
+          )}
           {store.folder ? (
             <button className="btn quiet" onClick={showFolder} title={store.folder}>
               Open school folder
@@ -145,6 +159,71 @@ export default function App() {
       </main>
       <Overlays />
     </div>
+  )
+}
+
+function SignIn() {
+  const store = useStore()
+  const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [remember, setRemember] = useState(false)
+  return (
+    <>
+      <main className="welcome">
+        <div>
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">4</span> Counselor Scheduler
+          </div>
+          <h1>Who is signing in?</h1>
+          <p>Each counselor sees only their own students. Your access code comes from the lead counselor.</p>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              signIn(name, code, remember)
+            }}
+          >
+            <label className="field">
+              Your name
+              <select
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setCode(demoCode(e.target.value) ?? '')
+                }}
+              >
+                <option value="">Choose your name</option>
+                {[LEAD, ...store.names].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Access code
+              <input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="12 letters and numbers" />
+            </label>
+            {demoCode(name) && <span className="small muted">Demo school: the access code is filled in for you.</span>}
+            {store.desktop && (
+              <label className="row small">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                Keep me signed in on this computer
+              </label>
+            )}
+            <div className="row">
+              <button className="btn primary big" disabled={!name || !code}>
+                Sign in
+              </button>
+              {store.desktop && (
+                <button type="button" className="btn quiet" onClick={chooseFolder}>
+                  Choose a different folder
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      </main>
+      <Overlays />
+    </>
   )
 }
 

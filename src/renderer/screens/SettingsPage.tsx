@@ -1,5 +1,6 @@
 import type { Grade } from '../../core/model'
-import { chooseFolder, counselors, myStudents, setMe, showFolder, updateSettings, useStore } from '../store'
+import { useState } from 'react'
+import { accessCodes, chooseFolder, myStudents, showFolder, signOut, updateSettings, useStore } from '../store'
 import { ORDINAL, PageHead } from '../ui'
 import './SettingsPage.css'
 
@@ -11,34 +12,81 @@ export default function SettingsPage() {
   if (!state) return null
   const minLoad = state.snap.settings.minLoad
   const flagged = [...store.issues.values()].filter((list) => list.some((i) => i.type === 'underload')).length
+  const codes = accessCodes()
+  const [showCodes, setShowCodes] = useState(false)
 
   return (
     <div className="page settings">
       <PageHead title="Settings" />
 
       <section className="panel stack">
-        <h2>Who is using this computer?</h2>
-        <p className="muted">Home and the student list start on this counselor's caseload, and changes are recorded under this name.</p>
-        <label className="field">
-          Counselor
-          <select value={store.me} onChange={(e) => setMe(e.target.value)}>
-            {counselors().map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <p className="muted small">{myStudents().length.toLocaleString()} students on this caseload.</p>
+        <h2>Signed in as {store.user}</h2>
+        <p className="muted">
+          {store.lead
+            ? 'The lead counselor sees every caseload, imports school data and sets the rules below.'
+            : `You see only your own ${myStudents().length.toLocaleString()} students. Other counselors' students are stored encrypted and cannot be opened with your access code.`}{' '}
+          Changes are recorded under this name.
+        </p>
+        <div>
+          <button className="btn" onClick={signOut}>
+            Sign out
+          </button>
+        </div>
       </section>
+
+      {codes && (
+        <section className="panel stack">
+          <h2>Access codes</h2>
+          <p className="muted">
+            Give each counselor their own code, and nobody else's. A code opens only that counselor's students. The lead code opens everything, so keep it
+            somewhere safe: if it is lost, the school data has to be imported again.
+          </p>
+          <div className="row no-print">
+            <button className="btn" aria-expanded={showCodes} onClick={() => setShowCodes(!showCodes)}>
+              {showCodes ? 'Hide access codes' : 'Show access codes'}
+            </button>
+            {showCodes && (
+              <button className="btn" onClick={() => window.print()}>
+                Print
+              </button>
+            )}
+          </div>
+          {showCodes && (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Access code</th>
+                </tr>
+              </thead>
+              <tbody>
+                {codes.map((c) => (
+                  <tr key={c.name}>
+                    <td>{c.name}</td>
+                    <td>
+                      <code>{c.code}</code>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       <section className="panel stack">
         <h2>Fewest classes per semester</h2>
-        <p className="muted">A student with fewer classes than this in either semester is flagged as "Too few classes". 7th block off does not count as a class.</p>
+        <p className="muted">
+          A student with fewer classes than this in either semester is flagged as "Too few classes". 7th block off does not count as a class.
+          {!store.lead && ' Only the lead counselor can change these.'}
+        </p>
         <div className="row">
           {GRADES.map((g) => (
             <label key={g} className="field">
               {ORDINAL[g]} grade
               <input
                 type="number"
+                disabled={!store.lead}
                 min={0}
                 max={8}
                 value={minLoad[g]}
@@ -82,7 +130,7 @@ export default function SettingsPage() {
           <p>You are looking at the demo school in a web browser. Its students are made up and changes are not saved.</p>
         )}
         <p className="muted">
-          Student data stays in the school folder, on storage the school controls. Each counselor's changes are saved there in their own file. This app never uses the internet: nothing is uploaded, and it does not check for updates.
+          Student data stays in the school folder, on storage the school controls, and each counselor's students are encrypted with that counselor's access code. Only class seat counts are shared between counselors. This app never uses the internet: nothing is uploaded, and it does not check for updates.
         </p>
       </section>
     </div>

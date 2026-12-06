@@ -9,6 +9,7 @@ self.onmessage = (e: MessageEvent) => {
     self.postMessage({ kind: 'done', result: generateDemo(m.seed, m.size) })
   } else if (m.kind === 'build') {
     const state = buildState(m.snap, m.ops)
+    state.otherFill = new Map(m.otherFill) // seats held by students this user cannot see
     const result = buildAll(state, m.ids, {
       fromScratch: m.fromScratch,
       onProgress: (done, total) => self.postMessage({ kind: 'progress', done, total })

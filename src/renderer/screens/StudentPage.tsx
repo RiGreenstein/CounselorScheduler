@@ -1,8 +1,8 @@
 import './StudentPage.css'
-import { useMemo, useState } from 'react'
-import { courseTitle, fillOf, sectionsOf, slotsOf, studentName, type State } from '../../core/changelog'
-import { BLOCKS, LUNCH_BLOCK, SEMS, type Accommodation, type Issue, type Lunch, type Op, type Section, type Student, type Term } from '../../core/model'
-import { fixToOps, sectionsThatFit, suggestFixes } from '../../core/solver'
+import { useEffect, useMemo, useState } from 'react'
+import { courseTitle, fillOf, sectionsOf, semsOf, slotsOf, studentName, type State } from '../../core/changelog'
+import { BLOCKS, LUNCH_BLOCK, OFF7, SEMS, type Accommodation, type Issue, type Lunch, type Op, type OpBody, type Section, type Student, type Term } from '../../core/model'
+import { fixToOps, suggestFixes } from '../../core/solver'
 import { commit, go, isProblem, myStudents, useStore } from '../store'
 import { Icon, ORDINAL, PageHead } from '../ui'
 import { useScrollTop, worstFirst } from './Students'
@@ -36,6 +36,17 @@ export default function StudentPage() {
 
 type Selection = { kind: 'class'; section: string } | { kind: 'slot'; block: number } | null
 
+/** What the class picker is showing. The schedule card sets it; so do the picker's own controls. */
+interface Filter {
+  q: string
+  /** '' = any block */
+  block: string
+  fits: boolean
+  /** The card cell that set this filter, so it stays highlighted. */
+  sel: Selection
+}
+const NO_FILTER: Filter = { q: '', block: '', fits: false, sel: null }
+
 function StudentView({ state, student }: { state: State; student: Student }) {
   useScrollTop()
   const store = useStore()
@@ -44,9 +55,13 @@ function StudentView({ state, student }: { state: State; student: Student }) {
   const issues = worstFirst(store.issues.get(id) ?? [])
   const problems = issues.filter((i) => i.severity === 'error').length
   const secs = sectionsOf(state, id)
-  const [sel, setSel] = useState<Selection>(null)
+  const [filter, setFilter] = useState<Filter>(NO_FILTER)
+  const [openFix, setOpenFix] = useState(0)
+  const sel = filter.sel
+  const title = (code: string) => courseTitle(state, code)
 
   const fixes = useMemo(() => (issues.length ? suggestFixes(state, id, 3) : []), [state, id, store.ops.length, issues.length])
+  const shownFix = Math.min(openFix, Math.max(fixes.length - 1, 0))
 
   // Next problem student on my caseload, in name order, wrapping around.
   const nextId = useMemo(() => {
@@ -62,8 +77,6 @@ function StudentView({ state, student }: { state: State; student: Student }) {
   const flagged = new Map<string, 'error' | 'warn'>()
   for (const i of issues) if (i.section && !flagged.has(i.section)) flagged.set(i.section, i.severity)
 
-  const selected = sel?.kind === 'class' ? secs.find((s) => s.id === sel.section) : undefined
-
   const cell = (block: number, items: Section[], span: boolean, key: string) => {
     if (!items.length) {
       const on = sel?.kind === 'slot' && sel.block === block
@@ -72,8 +85,8 @@ function StudentView({ state, student }: { state: State; student: Student }) {
           <button
             className={on ? 'slot-free selected' : 'slot-free'}
             aria-pressed={on}
-            aria-label={`Block ${block} is free. Add a class.`}
-            onClick={() => setSel(on ? null : { kind: 'slot', block })}
+            aria-label={`Block ${block} is free. Show classes in this block.`}
+            onClick={() => setFilter(on ? { ...NO_FILTER, fits: filter.fits } : { q: '', block: String(block), fits: filter.fits, sel: { kind: 'slot', block } })}
           >
             Free
           </button>
@@ -90,26 +103,44 @@ function StudentView({ state, student }: { state: State; student: Student }) {
         {items.map((s) => {
           const flag = flagged.get(s.id)
           const fill = fillOf(state, s.id)
-          const on = selected?.id === s.id
+          const on = sel?.kind === 'class' && sel.section === s.id
           const placeholder = state.courses.get(s.course)?.placeholder
           return (
-            <button key={s.id} className={on ? 'slot-class selected' : 'slot-class'} aria-pressed={on} onClick={() => setSel(on ? null : { kind: 'class', section: s.id })}>
-              <span className="slot-title">
-                {flag && <Icon kind={flag} />}
-                {courseTitle(state, s.course)}
-              </span>
-              <span className="slot-meta">{placeholder ? 'No class this block' : `${s.teacher}, room ${s.room}`}</span>
-              {(s.lunch || fill > s.cap) && (
-                <span className="row slot-tags">
-                  {s.block === LUNCH_BLOCK && s.lunch && <span className="tag">{s.lunch} lunch</span>}
-                  {fill > s.cap && (
-                    <span className="tag warn">
-                      <Icon kind="warn" /> {fill} of {s.cap} seats
-                    </span>
-                  )}
+            <div key={s.id} className={on ? 'slot-item selected' : 'slot-item'}>
+              <button
+                className="slot-class"
+                aria-pressed={on}
+                aria-label={`${title(s.course)}. Show other classes of this course.`}
+                onClick={() => setFilter(on ? { ...NO_FILTER, fits: filter.fits } : { q: title(s.course), block: '', fits: filter.fits, sel: { kind: 'class', section: s.id } })}
+              >
+                <span className="slot-title">
+                  {flag && <Icon kind={flag} />}
+                  {title(s.course)}
                 </span>
-              )}
-            </button>
+                <span className="slot-meta">
+                  {placeholder ? 'No class this block' : `${s.teacher}, room ${s.room}`}
+                  {s.block === LUNCH_BLOCK && s.lunch ? `, ${s.lunch} lunch` : ''}
+                </span>
+                {fill > s.cap && (
+                  <span className="tag warn">
+                    <Icon kind="warn" /> {fill} of {s.cap} seats
+                  </span>
+                )}
+              </button>
+              <button
+                className="slot-remove no-print"
+                aria-label={`Remove ${title(s.course)}`}
+                title="Remove this class"
+                onClick={() => {
+                  commit([{ type: 'drop', student: id, section: s.id }], `Removed ${title(s.course)}`)
+                  if (on) setFilter({ ...NO_FILTER, fits: filter.fits })
+                }}
+              >
+                <svg viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
           )
         })}
       </div>
@@ -143,7 +174,7 @@ function StudentView({ state, student }: { state: State; student: Student }) {
       </PageHead>
 
       <div className="student-layout">
-        <div className="stack">
+        <div className="student-col">
           <section className="card" aria-label="Schedule">
             <div className="card-grid">
               <div className="card-head">Block</div>
@@ -163,13 +194,15 @@ function StudentView({ state, student }: { state: State; student: Student }) {
               })}
             </div>
           </section>
-          <p className="muted small no-print">Select a class to remove or switch it. Select a free block to add a class.</p>
-
-          {selected && <ClassDetail state={state} student={student} s={selected} secs={secs} done={() => setSel(null)} />}
-          {sel?.kind === 'slot' && <SlotDetail state={state} student={student} block={sel.block} />}
+          <div className="student-col no-print">
+            <Requests state={state} student={student} secs={secs} />
+            <Accommodations state={state} student={student} secs={secs} />
+          </div>
         </div>
 
-        <div className="stack no-print">
+        <Picker state={state} student={student} secs={secs} filter={filter} setFilter={setFilter} version={store.ops.length} />
+
+        <div className="student-side no-print">
           {issues.length === 0 ? (
             <div className="panel row">
               <Icon kind="ok" /> <strong>Nothing is wrong with this schedule.</strong>
@@ -181,25 +214,38 @@ function StudentView({ state, student }: { state: State; student: Student }) {
                 {fixes.length === 0 ? (
                   <Stuck state={state} issues={issues} />
                 ) : (
-                  fixes.map((fix, n) => (
-                    <div key={n} className="fix stack">
-                      <ul>
-                        {fix.summary.map((line) => (
-                          <li key={line}>{line}</li>
-                        ))}
-                      </ul>
-                      {fix.unplaced.length > 0 && <p className="muted">Still no room for {fix.unplaced.map((c) => courseTitle(state, c)).join(', ')}.</p>}
-                      <div className="row spread">
-                        <span className={fix.issuesAfter ? 'tag warn' : 'tag ok'}>
-                          <Icon kind={fix.issuesAfter ? 'warn' : 'ok'} />
-                          {fix.issuesAfter ? `Leaves ${plural(fix.issuesAfter, 'thing', 'things')} to look at` : 'Fixes everything'}
-                        </span>
-                        <button className={n === 0 ? 'btn primary' : 'btn'} onClick={() => commit(fixToOps(fix), `Schedule updated for ${name}`)}>
-                          Apply this fix
-                        </button>
+                  fixes.map((fix, n) =>
+                    n !== shownFix ? (
+                      <button key={n} className="btn fix-more" aria-expanded={false} onClick={() => setOpenFix(n)}>
+                        Another option: {plural(fix.summary.length, 'change', 'changes')}
+                        {fix.issuesAfter ? `, leaves ${fix.issuesAfter} to look at` : ''}
+                      </button>
+                    ) : (
+                      <div key={n} className="fix stack">
+                        <ul>
+                          {fix.summary.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                        {fix.unplaced.length > 0 && <p className="muted">Still no room for {fix.unplaced.map(title).join(', ')}.</p>}
+                        <div className="row spread">
+                          <span className={fix.issuesAfter ? 'tag warn' : 'tag ok'}>
+                            <Icon kind={fix.issuesAfter ? 'warn' : 'ok'} />
+                            {fix.issuesAfter ? `Leaves ${plural(fix.issuesAfter, 'thing', 'things')} to look at` : 'Fixes everything'}
+                          </span>
+                          <button
+                            className="btn primary"
+                            onClick={() => {
+                              setOpenFix(0)
+                              commit(fixToOps(fix), `Schedule updated for ${name}`)
+                            }}
+                          >
+                            Apply this fix
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    )
+                  )
                 )}
               </section>
 
@@ -215,26 +261,21 @@ function StudentView({ state, student }: { state: State; student: Student }) {
               </section>
             </>
           )}
+          <section className="panel stack">
+            <h2>Counselor note</h2>
+            {/* Keyed by the saved note so Undo and other counselors' edits show up. */}
+            <textarea
+              key={student.note ?? ''}
+              aria-label="Counselor note"
+              defaultValue={student.note ?? ''}
+              placeholder="Anything the next person should know about this schedule"
+              onBlur={(e) => {
+                if (e.target.value !== (student.note ?? '')) commit([{ type: 'note', student: id, note: e.target.value }], 'Note saved')
+              }}
+            />
+          </section>
+          <History state={state} ops={store.ops} id={id} />
         </div>
-      </div>
-
-      <div className="student-more no-print">
-        <Requests state={state} student={student} secs={secs} />
-        <Accommodations state={state} student={student} secs={secs} />
-        <section className="panel stack">
-          <h2>Counselor note</h2>
-          {/* Keyed by the saved note so Undo and other counselors' edits show up. */}
-          <textarea
-            key={student.note ?? ''}
-            aria-label="Counselor note"
-            defaultValue={student.note ?? ''}
-            placeholder="Anything the next person should know about this schedule"
-            onBlur={(e) => {
-              if (e.target.value !== (student.note ?? '')) commit([{ type: 'note', student: id, note: e.target.value }], 'Note saved')
-            }}
-          />
-        </section>
-        <History state={state} ops={store.ops} id={id} />
       </div>
     </div>
   )
@@ -270,125 +311,238 @@ function Stuck({ state, issues }: { state: State; issues: Issue[] }) {
   )
 }
 
-function SectionRows({ state, sections, action, onPick }: { state: State; sections: Section[]; action: string; onPick: (s: Section) => void }) {
-  return (
-    <table className="table pick">
-      <tbody>
-        {sections.map((s) => {
-          const fill = fillOf(state, s.id)
-          return (
-            <tr key={s.id}>
-              <td>
-                Block {s.block}, {termName(s.term).toLowerCase()}
-              </td>
-              <td>
-                {s.teacher}, room {s.room}
-                {s.lunch ? `, ${s.lunch} lunch` : ''}
-              </td>
-              <td>
-                {fill >= s.cap ? (
-                  <span className="tag warn">
-                    <Icon kind="warn" /> Full, {fill} of {s.cap}
-                  </span>
-                ) : (
-                  `${fill} of ${s.cap} seats`
-                )}
-              </td>
-              <td className="num">
-                <button className="btn" onClick={() => onPick(s)}>
-                  {action}
-                </button>
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
-  )
-}
-
-function ClassDetail({ state, student, s, secs, done }: { state: State; student: Student; s: Section; secs: Section[]; done: () => void }) {
-  const title = courseTitle(state, s.course)
-  const busy = new Set(secs.filter((x) => x.id !== s.id).flatMap(slotsOf))
-  const others = (state.sectionsByCourse.get(s.course) ?? [])
-    .filter((o) => o.id !== s.id && !state.sched.get(student.id)?.has(o.id) && slotsOf(o).every((k) => !busy.has(k)))
-    .sort((a, b) => a.block - b.block || a.term.localeCompare(b.term))
-  return (
-    <section className="panel stack no-print" aria-label={`${title} options`}>
-      <div className="row spread">
-        <h2>
-          {title}, {where(s)}
-        </h2>
-        <button
-          className="btn danger"
-          onClick={() => {
-            commit([{ type: 'drop', student: student.id, section: s.id }], `Removed ${title}`)
-            done()
-          }}
-        >
-          Remove this class
-        </button>
-      </div>
-      <h3>Switch to another section</h3>
-      {others.length === 0 ? (
-        <p className="muted">No other section of {title} fits around the rest of this schedule.</p>
-      ) : (
-        <SectionRows
-          state={state}
-          sections={others}
-          action="Switch"
-          onPick={(o) => {
-            commit(
-              [
-                { type: 'drop', student: student.id, section: s.id },
-                { type: 'enroll', student: student.id, section: o.id }
-              ],
-              `Moved ${title} to ${where(o)}`
-            )
-            done()
-          }}
-        />
-      )}
-    </section>
-  )
-}
-
-function SlotDetail({ state, student, block }: { state: State; student: Student; block: number }) {
-  const [showAll, setShowAll] = useState(false)
-  const held = new Set([...(state.sched.get(student.id) ?? [])].map((sid) => state.sections.get(sid)!.course))
-  const missing = new Set((state.requests.get(student.id) ?? []).filter((r) => !held.has(r.course)).map((r) => r.course))
-  const groups = new Map<string, Section[]>()
-  for (const s of sectionsThatFit(state, student.id, block)) {
-    const g = groups.get(s.course)
-    if (g) g.push(s)
-    else groups.set(s.course, [s])
+/** Why this student should not be put in a section even if the time is free. Mirrors the solver's hard limits. */
+function whyNot(state: State, student: Student, s: Section): string | undefined {
+  const course = state.courses.get(s.course)
+  if (s.course === OFF7 && semsOf(s.term).some((sem) => !student.athlete.includes(sem))) return 'Not on the athletic roster'
+  for (const a of student.accommodations) {
+    if (a.type === 'blockUnavailable' && a.block === s.block && !course?.placeholder) return `Accommodation: no classes in block ${a.block}`
+    if (a.type === 'lunch' && s.block === LUNCH_BLOCK && s.lunch && s.lunch !== a.lunch) return `Accommodation: needs ${a.lunch} lunch`
+    if (a.type === 'teacherAvoid' && a.teacher === s.teacher) return `Accommodation: avoid ${a.teacher}`
+    if (a.type === 'teacherRequired' && a.course === s.course && a.teacher !== s.teacher) return `Accommodation: needs ${a.teacher} for this course`
+    if (a.type === 'pinSection') {
+      const pin = state.sections.get(a.section)
+      if (pin && pin.course === s.course && pin.id !== s.id) return `Accommodation: must be in the block ${pin.block} class`
+    }
+    if (a.type === 'keepApart' && state.roster.get(s.id)?.has(a.student)) {
+      const other = state.students.get(a.student)
+      return `Accommodation: keep apart from ${other ? studentName(other) : a.student}`
+    }
   }
-  const wanted = [...groups].filter(([c]) => missing.has(c))
-  const rest = [...groups].filter(([c]) => !missing.has(c))
-  const add = (s: Section) => commit([{ type: 'enroll', student: student.id, section: s.id }], `Added ${courseTitle(state, s.course)} in ${where(s)}`)
-  const list = (entries: [string, Section[]][], requested: boolean) =>
-    entries.map(([code, sections]) => (
-      <div key={code} className="stack pick-group">
-        <h3 className="row">
-          {courseTitle(state, code)} {requested && <span className="tag ok">Requested</span>}
-        </h3>
-        <SectionRows state={state} sections={sections} action="Add" onPick={add} />
-      </div>
-    ))
+  if (course && !course.placeholder && !course.grades.includes(student.grade)) return `Not open to ${ORDINAL[student.grade]} graders`
+  return undefined
+}
+
+interface PickRow {
+  s: Section
+  /** 0 fits, 1 clashes or breaks a rule, 2 full, 3 already on the schedule */
+  rank: number
+  status: string
+  /** Button text; empty when there is nothing to do. */
+  label: string
+  /** Classes the button removes before adding this one. */
+  drops: Section[]
+  /** Toast shown after the change. */
+  done: string
+}
+
+function pickRow(state: State, student: Student, secs: Section[], s: Section): PickRow {
+  const title = (code: string) => courseTitle(state, code)
+  const fill = fillOf(state, s.id)
+  const seats = state.courses.get(s.course)?.placeholder ? '' : ` ${fill} of ${s.cap} seats.`
+  if (secs.some((x) => x.id === s.id)) return { s, rank: 3, status: `Already on the schedule.${seats}`, label: '', drops: [], done: '' }
+
+  const same = secs.find((x) => x.course === s.course)
+  const slots = slotsOf(s)
+  const clashes = secs.filter((x) => x.id !== same?.id && slotsOf(x).some((k) => slots.includes(k)))
+  const full = fill >= s.cap
+  const reason = whyNot(state, student, s)
+  const names = clashes.map((c) => title(c.course)).join(' and ')
+
+  const parts: string[] = []
+  if (reason) parts.push(reason)
+  if (clashes.length) parts.push(`Clashes with ${clashes.map((c) => `${title(c.course)} (block ${c.block})`).join(' and ')}`)
+  if (full) parts.push('Full')
+  if (!parts.length) parts.push('Fits')
+
+  let label = same ? (clashes.length ? `Switch and replace ${names}` : full ? 'Switch' : 'Switch to this') : clashes.length ? `Replace ${names}` : 'Add'
+  if (full) label += ' anyway (full)'
+  else if (reason) label += ' anyway'
+
+  return {
+    s,
+    rank: full ? 2 : clashes.length || reason ? 1 : 0,
+    status: `${parts.join('. ')}.${seats}`,
+    label,
+    drops: same ? [same, ...clashes] : clashes,
+    done: same ? `Moved ${title(s.course)} to ${where(s)}` : clashes.length ? `Replaced ${names} with ${title(s.course)}` : `Added ${title(s.course)} in ${where(s)}`
+  }
+}
+
+/** The one place to change classes by hand: search, pick a block, see why each class does or does not fit, act in one click. */
+function Picker({
+  state,
+  student,
+  secs,
+  filter,
+  setFilter,
+  version
+}: {
+  state: State
+  student: Student
+  secs: Section[]
+  filter: Filter
+  setFilter: (f: Filter) => void
+  /** Changes whenever the schedule does, so the list recomputes. */
+  version: number
+}) {
+  const id = student.id
+  const [limit, setLimit] = useState(60)
+  useEffect(() => setLimit(60), [filter.q, filter.block, filter.fits])
+  const title = (code: string) => courseTitle(state, code)
+  const flat = filter.block !== ''
+  const picked = filter.sel?.kind === 'class' ? state.sections.get(filter.sel.section)?.course : undefined
+
+  const { groups, total, browsing } = useMemo(() => {
+    const held = new Set(secs.map((s) => s.course))
+    const missing = (state.requests.get(id) ?? []).filter((r) => !r.alt && !held.has(r.course)).map((r) => r.course)
+    const q = filter.q.trim().toLowerCase()
+    const block = filter.block === '' ? null : Number(filter.block)
+    const browsing = !q && block === null
+
+    let pool: Section[]
+    if (browsing) pool = missing.flatMap((c) => state.sectionsByCourse.get(c) ?? [])
+    else
+      pool = state.snap.sections.filter((s) => {
+        if (block !== null && s.block !== block) return false
+        if (picked) return s.course === picked // came from the card: exactly that course
+        return !q || title(s.course).toLowerCase().includes(q) || s.course.toLowerCase().includes(q) || s.teacher.toLowerCase().includes(q)
+      })
+
+    let rows = pool.map((s) => pickRow(state, student, secs, s))
+    if (filter.fits) rows = rows.filter((r) => r.rank === 0)
+    const wanted = (r: PickRow) => (missing.includes(r.s.course) ? 0 : 1)
+    rows.sort(
+      (a, b) =>
+        (flat ? wanted(a) - wanted(b) : 0) ||
+        a.rank - b.rank ||
+        a.s.block - b.s.block ||
+        a.s.term.localeCompare(b.s.term) ||
+        title(a.s.course).localeCompare(title(b.s.course))
+    )
+
+    // One flat list when a block is chosen; otherwise one group per course, requested-and-missing courses first.
+    const groups: { code: string; requested: boolean; rows: PickRow[] }[] = []
+    if (flat) groups.push({ code: '', requested: false, rows })
+    else {
+      const byCourse = new Map<string, PickRow[]>()
+      if (browsing && !filter.fits) for (const c of missing) byCourse.set(c, [])
+      for (const r of rows) {
+        const list = byCourse.get(r.s.course)
+        if (list) list.push(r)
+        else byCourse.set(r.s.course, [r])
+      }
+      for (const [code, list] of byCourse) groups.push({ code, requested: missing.includes(code), rows: list })
+      groups.sort((a, b) => Number(b.requested) - Number(a.requested) || (a.rows[0]?.rank ?? 9) - (b.rows[0]?.rank ?? 9))
+    }
+    return { groups, total: rows.length, browsing }
+  }, [state, version, id, filter.q, filter.block, filter.fits, picked])
+
+  const act = (r: PickRow) =>
+    commit([...r.drops.map((d): OpBody => ({ type: 'drop', student: id, section: d.id })), { type: 'enroll', student: id, section: r.s.id }], r.done)
+
+  let left = limit
+  const active = filter.q !== '' || filter.block !== '' || filter.fits
   return (
-    <section className="panel stack no-print" aria-label={`Classes that fit block ${block}`}>
-      <h2>Add a class in block {block}</h2>
-      {wanted.length ? list(wanted, true) : <p className="muted">None of this student's missing requests meets in block {block} and fits.</p>}
-      {rest.length > 0 &&
-        (showAll ? (
-          list(rest, false)
-        ) : (
-          <div>
-            <button className="btn" onClick={() => setShowAll(true)}>
-              Show {plural(rest.length, 'other class', 'other classes')} in block {block}
+    <section className="panel flush picker no-print" aria-label="Change classes">
+      <div className="picker-in">
+        <div className="row spread">
+          <h2>Change classes</h2>
+          {active && (
+            <button className="btn quiet" onClick={() => setFilter(NO_FILTER)}>
+              Clear
             </button>
-          </div>
-        ))}
+          )}
+        </div>
+        <div className="picker-filters">
+          <input
+            type="search"
+            aria-label="Search by course or teacher"
+            placeholder="Course or teacher"
+            value={filter.q}
+            onChange={(e) => setFilter({ ...filter, q: e.target.value, sel: null })}
+          />
+          <select aria-label="Block" value={filter.block} onChange={(e) => setFilter({ ...filter, block: e.target.value, sel: null })}>
+            <option value="">Any block</option>
+            {BLOCKS.map((b) => (
+              <option key={b} value={b}>
+                Block {b}
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="row picker-check">
+          <input type="checkbox" checked={filter.fits} onChange={(e) => setFilter({ ...filter, fits: e.target.checked })} /> Only classes that fit
+        </label>
+
+        <div className="pick-list" aria-live="polite">
+          {browsing && <h3>{groups.length ? 'Requested, not on the schedule' : 'Every requested class is on the schedule'}</h3>}
+          {browsing && !groups.length && (
+            <p className="muted">Search for a course or teacher, or select a block or a class on the schedule, to add or swap a class.</p>
+          )}
+          {!browsing && total === 0 && (
+            <p className="muted">
+              No classes match.{filter.fits ? ' Turn off "Only classes that fit" to see classes that clash or are full.' : ''}
+            </p>
+          )}
+          {groups.map((g) => {
+            const rows = g.rows.slice(0, Math.max(left, 0))
+            left -= rows.length
+            if (g.rows.length && !rows.length) return null
+            return (
+              <div key={g.code} className="pick-group">
+                {!flat && (
+                  <h3 className="row">
+                    {title(g.code)} {g.requested && <span className="tag">Requested</span>}
+                  </h3>
+                )}
+                {g.rows.length === 0 && <p className="muted">No classes of this course in the master schedule.</p>}
+                <ul>
+                  {rows.map((r) => (
+                    <li key={r.s.id} className="pick-row">
+                      <div className="pick-what">
+                        <span>
+                          <strong>{flat ? `${title(r.s.course)}` : `Block ${r.s.block}`}</strong>
+                          {flat || r.s.term === 'Year' ? '' : `, ${termName(r.s.term).toLowerCase()}`}
+                          <span className="muted">
+                            {' '}
+                            {flat && r.s.term !== 'Year' ? `${termName(r.s.term)}. ` : ''}
+                            {r.s.teacher}, room {r.s.room}
+                            {r.s.block === LUNCH_BLOCK && r.s.lunch ? `, ${r.s.lunch} lunch` : ''}
+                          </span>
+                        </span>
+                        <span className="pick-status">
+                          <Icon kind={r.rank === 0 || r.rank === 3 ? 'ok' : 'warn'} /> {r.status}
+                        </span>
+                      </div>
+                      {r.label && (
+                        <button className={r.rank === 0 ? 'btn primary' : 'btn'} onClick={() => act(r)}>
+                          {r.label}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+          {total > limit && (
+            <button className="btn" onClick={() => setLimit(limit + 60)}>
+              Show more ({total - limit} more)
+            </button>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

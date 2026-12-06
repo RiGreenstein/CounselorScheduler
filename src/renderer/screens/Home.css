@@ -6,10 +6,50 @@
   max-width: 20ch;
 }
 
-.home-types {
+/* Two lists side by side so a wide window is used; they stack when it is narrow. */
+.home-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.home-types,
+.home-worst {
   list-style: none;
   margin: 0;
-  max-width: 760px;
+}
+
+.home-worst li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s3);
+  min-height: 46px;
+  padding: var(--s1) var(--s4);
+}
+
+.home-worst li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.home-worst .btn.quiet {
+  min-height: 0;
+  padding: 0;
+  justify-self: start;
+}
+
+.home-worst-msg {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .home-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .home-types li + li {

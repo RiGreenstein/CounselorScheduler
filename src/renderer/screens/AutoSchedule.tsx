@@ -105,7 +105,8 @@ export default function AutoSchedule() {
 
   const everyone = [...state.students.keys()]
   const mine = myStudents()
-  const choices: { value: Who; label: string; detail: string; ids: string[] }[] = [
+  // A counselor's data holds only their own students, so the whole-school choices are for the lead.
+  const choices = ([
     {
       value: 'mine',
       label: 'My students with problems',
@@ -126,11 +127,11 @@ export default function AutoSchedule() {
     },
     {
       value: 'scratch',
-      label: 'Everyone, starting over',
+      label: store.lead ? 'Everyone, starting over' : 'All my students, starting over',
       detail: 'Replaces all current schedules with new ones built from course requests.',
       ids: everyone
     }
-  ]
+  ] as { value: Who; label: string; detail: string; ids: string[] }[]).filter((c) => store.lead || c.value !== 'problems')
   const chosen = choices.find((c) => c.value === who)!
   const blocked = chosen.ids.length === 0 || (who === 'scratch' && !sure)
 

@@ -150,6 +150,11 @@ export default function Sections() {
                                     <tr>
                                       <td colSpan={7}>
                                         <Roster ids={[...(state.roster.get(s.id) ?? [])]} />
+                                        {!!state.otherFill.get(s.id) && (
+                                          <p className="muted small">
+                                            Plus {state.otherFill.get(s.id)} from other counselors' caseloads, counted but not shown.
+                                          </p>
+                                        )}
                                       </td>
                                     </tr>
                                   )}

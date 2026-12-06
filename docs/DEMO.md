@@ -1,13 +1,14 @@
 # Demo for the counseling office
 
-About five minutes. Everything shown uses a made-up school: 2,700 invented students, six counselors, and
+About six minutes. Everything shown uses a made-up school: 2,700 invented students, six counselors, and
 a master schedule built from the real 2026–27 course offerings. No real student records are involved.
 
 ## Before the meeting
 
 - Open the app and choose **Try the demo school**. (Or run `npm run web` and use a browser.)
 - The demo school is the same every time, so the numbers below will match.
-- The app is set to the first counselor, Ms. Alvarez. "Working as" in the lower left switches counselor.
+- The demo opens as the lead counselor, who sees the whole school. In the lower left, set
+  "Lead counselor, viewing" to **Ms. Alvarez** to look at one caseload.
 
 ## The walk-through
 
@@ -29,8 +30,10 @@ Say: every suggestion is a schedule that actually works. No block conflicts, a s
 class, and accommodations are respected.
 
 **3. Make a change by hand.**
-Select any class on the card to remove it or switch to another section. Select a free block to see the
-classes that fit there, with teacher and seats left.
+The middle of the screen is **Change classes**. Type a course or teacher, or select a free block on the
+card to see what fits there. Every class says in words whether it fits, clashes or is full, and its button
+says what it will do: **Add**, **Switch to this**, or **Replace** the class it clashes with. The × on a
+class removes it. Each change can be undone.
 
 **4. Accommodations.**
 On Home, choose **Accommodation not met**, then open a student. The problem names the accommodation and
@@ -54,10 +57,19 @@ see each class with its block, teacher, seats filled and roster.
 Open **Import and export** and choose **My changes** under "Change list for Synergy". The file lists
 each drop and add by student, ready to key in. Synergy stays the official record.
 
+**8. Each counselor sees only their own students.**
+Open **Settings** and choose **Show access codes**: one code per counselor, printed and handed out by the
+lead. Choose **Sign out**, pick Ms. Alvarez and sign in (in the browser demo the code is filled in; in the
+desktop app, type hers from the list). She sees her 450 students and nobody else's. Students → search for
+any name from another caseload: nothing.
+
 ## Questions that usually come up
 
 - **Where does student data go?** Nowhere. The app never uses the internet. Data lives in one shared
-  folder the school chooses, and whoever can open that folder can use the app.
+  folder the school chooses. Student records in it are encrypted, and a counselor's access code opens
+  only their own caseload. The lead counselor's code opens all of them.
+- **What if someone loses their code?** The lead can look it up in Settings. If the lead code is lost,
+  the school data has to be imported again, which makes new codes.
 - **Can several counselors work at once?** Yes. Each counselor's changes are saved to their own file in
   the shared folder and everyone else sees them within about 15 seconds. To show it, open the app on two
   computers, point both at the same empty shared folder, and choose "Put the demo school in this folder".

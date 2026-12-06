@@ -5,18 +5,25 @@
   color: var(--ink);
 }
 
+/* Three columns: the schedule card, the class picker, then fixes and problems. No row below, so no dead space. */
 .student-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
+  grid-template-columns: 390px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(470px, auto);
+  gap: var(--s4);
+  align-items: stretch;
 }
 
-.student-more {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s5);
-  align-items: start;
+.student-col,
+.student-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.student .panel {
+  padding: var(--s3) var(--s4);
 }
 
 /* ---- the schedule card: reads like the printed schedule a student carries ---- */
@@ -30,11 +37,11 @@
 
 .card-grid {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .card-head {
-  padding: 6px var(--s3);
+  padding: 3px var(--s2);
   border-bottom: 1.5px solid var(--ink);
   color: var(--muted);
   font-size: 13px;
@@ -45,7 +52,7 @@
   place-items: center;
   border-top: 1px solid var(--line);
   border-right: 1.5px solid var(--ink);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1;
 }
@@ -53,7 +60,7 @@
 .slot {
   display: flex;
   flex-direction: column;
-  min-height: 62px;
+  min-height: 48px;
   border-top: 1px solid var(--line);
 }
 
@@ -69,8 +76,46 @@
   background: var(--error-soft);
 }
 
-.slot.conflict .slot-class + .slot-class {
+.slot.conflict .slot-item + .slot-item {
   border-top: 1px dashed var(--error);
+}
+
+/* One class: the big button selects it for the picker, the small one removes it. */
+.slot-item {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.slot-item.selected {
+  background: var(--action-soft);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+
+.slot-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.slot-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.slot-remove:hover {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.slot-remove:focus-visible {
+  outline-offset: -3px;
 }
 
 .slot-flag {
@@ -90,8 +135,9 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
-  padding: var(--s2) var(--s3);
+  gap: 0;
+  min-width: 0;
+  padding: 5px var(--s2);
   border: 0;
   background: none;
   color: var(--ink);
@@ -109,7 +155,6 @@
   background: var(--action-soft);
 }
 
-.slot-class.selected,
 .slot-free.selected {
   background: var(--action-soft);
   box-shadow: inset 4px 0 0 var(--action);
@@ -125,16 +170,12 @@
   align-items: center;
   gap: 6px;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .slot-meta {
   color: var(--muted);
   font-size: 13px;
-}
-
-.slot-tags {
-  gap: var(--s2);
-  margin-top: 2px;
 }
 
 /* ---- side column and lower panels ---- */
@@ -196,33 +237,155 @@
   width: 100%;
 }
 
-.pick td {
-  padding-left: 0;
+.fix-more {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  font-weight: 400;
+  padding: var(--s2) var(--s3);
 }
 
-.pick td:first-child {
-  white-space: nowrap;
+/* The picker takes its height from the columns beside it and scrolls inside, so it never stretches the page. */
+.picker {
+  position: relative;
+  min-width: 0;
 }
 
-.pick .btn {
-  min-height: 32px;
+.student .picker {
+  padding: 0;
 }
 
-.pick-group + .pick-group {
-  padding-top: var(--s3);
+.picker-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4) 0;
+}
+
+.picker-in .btn.quiet {
+  min-height: 0;
+}
+
+.picker-filters {
+  display: flex;
+  gap: var(--s2);
+}
+
+.picker-filters input {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-check {
+  gap: var(--s2);
+  cursor: pointer;
+}
+
+.picker-check input {
+  width: 18px;
+  height: 18px;
+}
+
+.pick-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--s4));
+  padding: var(--s2) var(--s4) var(--s3);
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.student .pick-list ul {
+  list-style: none;
+  padding: 0;
+}
+
+.pick-group h3 {
+  padding: var(--s2) 0 2px;
+}
+
+.pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s1) var(--s3);
+  padding: 6px 0;
   border-top: 1px solid var(--line-soft);
 }
 
-@media (max-width: 1180px) {
-  .student-layout,
-  .student-more {
+.pick-what {
+  flex: 1 1 210px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pick-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.pick-status .icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+.pick-row .btn {
+  min-height: 32px;
+  padding: 0 var(--s3);
+  white-space: normal;
+  text-align: left;
+}
+
+/* Two columns: card and picker on top, fixes and problems underneath. */
+@media (max-width: 1250px) {
+  .student-layout {
+    grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+    grid-template-rows: minmax(470px, auto) auto;
+  }
+  .student-side {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* One column: the one-click fix first, then the card, then the picker at a fixed height. */
+@media (max-width: 820px) {
+  .student-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .student-side {
+    order: -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* One column: the picker sits right under the card, ahead of requests and accommodations. */
+  .student-layout > .student-col {
+    display: contents;
+  }
+  .student-layout > .student-col > .student-col {
+    order: 2;
+  }
+  .picker {
+    order: 1;
+    height: 480px;
   }
 }
 
 @media (max-width: 560px) {
   .card-grid {
-    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr);
   }
   .card-num {
     font-size: 24px;
@@ -233,6 +396,7 @@
   .student-layout {
     display: block;
   }
+  .slot-item,
   .slot-class,
   .slot-free {
     box-shadow: none !important;
