@@ -1,0 +1,244 @@
+.student-tags {
+  display: inline-flex;
+  margin-left: var(--s2);
+  gap: var(--s2);
+  color: var(--ink);
+}
+
+.student-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.student-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  align-items: start;
+}
+
+/* ---- the schedule card: reads like the printed schedule a student carries ---- */
+
+.card {
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.card-head {
+  padding: 6px var(--s3);
+  border-bottom: 1.5px solid var(--ink);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card-num {
+  display: grid;
+  place-items: center;
+  border-top: 1px solid var(--line);
+  border-right: 1.5px solid var(--ink);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 62px;
+  border-top: 1px solid var(--line);
+}
+
+.slot + .slot {
+  border-left: 1px solid var(--line);
+}
+
+.slot.span {
+  grid-column: span 2;
+}
+
+.slot.conflict {
+  background: var(--error-soft);
+}
+
+.slot.conflict .slot-class + .slot-class {
+  border-top: 1px dashed var(--error);
+}
+
+.slot-flag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--s3) 0;
+  color: var(--error);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slot-class,
+.slot-free {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot-free {
+  color: var(--muted);
+}
+
+.slot-class:hover,
+.slot-free:hover {
+  background: var(--action-soft);
+}
+
+.slot-class.selected,
+.slot-free.selected {
+  background: var(--action-soft);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+
+.slot-class:focus-visible,
+.slot-free:focus-visible {
+  outline-offset: -3px;
+}
+
+.slot-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.slot-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.slot-tags {
+  gap: var(--s2);
+  margin-top: 2px;
+}
+
+/* ---- side column and lower panels ---- */
+
+.student ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.student .issue-list,
+.student .acc-list,
+.student .history {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.issue-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.issue-list .icon {
+  margin-top: 2px;
+}
+
+.fix + .fix {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.acc-list li + li,
+.history li + li {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line-soft);
+}
+
+.acc-list .btn {
+  min-height: 0;
+}
+
+.acc-form {
+  align-items: flex-end;
+}
+
+.acc-form select {
+  max-width: 100%;
+}
+
+.history li {
+  display: flex;
+  flex-direction: column;
+}
+
+.student textarea {
+  width: 100%;
+}
+
+.pick td {
+  padding-left: 0;
+}
+
+.pick td:first-child {
+  white-space: nowrap;
+}
+
+.pick .btn {
+  min-height: 32px;
+}
+
+.pick-group + .pick-group {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-soft);
+}
+
+@media (max-width: 1180px) {
+  .student-layout,
+  .student-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .card-grid {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .card-num {
+    font-size: 24px;
+  }
+}
+
+@media print {
+  .student-layout {
+    display: block;
+  }
+  .slot-class,
+  .slot-free {
+    box-shadow: none !important;
+    background: none !important;
+  }
+  .card {
+    break-inside: avoid;
+  }
+}

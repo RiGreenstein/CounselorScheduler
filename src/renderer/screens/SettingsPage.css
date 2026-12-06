@@ -1,0 +1,20 @@
+.settings {
+  max-width: 760px;
+}
+
+.settings .panel > p {
+  max-width: 66ch;
+}
+
+.settings input[type='number'] {
+  width: 96px;
+}
+
+.settings select {
+  max-width: 320px;
+}
+
+.settings .path {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

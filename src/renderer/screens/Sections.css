@@ -1,0 +1,97 @@
+.classes .course-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classes .course-toggle .small {
+  font-weight: 400;
+}
+
+.classes tr.course:hover {
+  background: var(--action-soft);
+}
+
+.classes tr.course.open {
+  background: var(--paper);
+}
+
+/* Disclosure triangle: points right when closed, down when open. */
+.classes .chevron {
+  flex: none;
+  align-self: center;
+  width: 0;
+  height: 0;
+  border-left: 6px solid var(--muted);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.classes .course-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.classes .course-detail > td {
+  padding: 0 0 var(--s3) var(--s5);
+  background: var(--paper);
+}
+
+.classes .course-detail .table {
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.classes .course-detail .table td {
+  white-space: nowrap;
+}
+
+.classes .course-detail .table td[colspan] {
+  white-space: normal;
+}
+
+.classes .course-detail th {
+  position: static;
+  background: var(--surface);
+}
+
+.seats {
+  display: grid;
+  grid-template-columns: minmax(60px, 140px) auto;
+  align-items: center;
+  gap: var(--s3);
+  white-space: nowrap;
+}
+
+.seats .over {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 4 180px;
+  column-gap: var(--s4);
+}
+
+.roster .btn.quiet {
+  min-height: 30px;
+  font-weight: 400;
+}
+
+/* Narrow windows: scroll the table sideways instead of clipping it. */
+.panel.flush.classes-wrap {
+  overflow-x: auto;
+}

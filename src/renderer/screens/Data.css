@@ -1,0 +1,111 @@
+.export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4) var(--s5);
+  flex-wrap: wrap;
+  padding: var(--s4);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.export-row:last-child {
+  border-bottom: 0;
+}
+
+.export-row > div:first-child {
+  flex: 1 1 320px;
+  max-width: 62ch;
+}
+
+/* Import is a real sequence, so the steps are numbered. */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.step + .step {
+  border-top: 1px solid var(--line-soft);
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--s2) var(--s4);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.step-head:hover {
+  background: var(--action-soft);
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--line-soft);
+  font-weight: 700;
+}
+
+.step.open .step-num {
+  background: var(--ink);
+  color: #fff;
+}
+
+.step-body {
+  padding: 0 var(--s4) var(--s4) calc(var(--s4) + 28px + var(--s3));
+}
+
+.step-body > p {
+  max-width: 70ch;
+}
+
+.mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--s3);
+}
+
+.mapping select[aria-invalid='true'] {
+  border-color: var(--error);
+  border-width: 2px;
+}
+
+.preview {
+  overflow-x: auto;
+}
+
+.preview caption {
+  padding: var(--s2) var(--s3);
+  text-align: left;
+}
+
+.preview td {
+  white-space: nowrap;
+}
+
+.errors {
+  margin: 0;
+  padding-left: 22px;
+  max-width: 80ch;
+}
+
+@media (max-width: 900px) {
+  .step-body {
+    padding-left: var(--s4);
+  }
+}

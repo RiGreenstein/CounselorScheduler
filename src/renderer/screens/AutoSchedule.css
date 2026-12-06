@@ -1,0 +1,96 @@
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--s3);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* One list with hairlines between rows, not four separate cards. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top-width: 0;
+  cursor: pointer;
+}
+
+.choice:first-of-type {
+  border-top-width: 1px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.choice:last-of-type {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.choice:hover {
+  background: var(--action-soft);
+}
+
+.choice.chosen {
+  box-shadow: inset 4px 0 0 var(--action);
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.choice .grow {
+  display: flex;
+  flex-direction: column;
+}
+
+.choice .count {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.confirm {
+  max-width: 760px;
+  padding: var(--s3) var(--s4);
+  background: var(--warn-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.confirm input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.lead {
+  max-width: 62ch;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.changes td {
+  vertical-align: top;
+}
+
+.changes td:first-child {
+  width: 240px;
+}
+
+.changes ul {
+  margin: 0;
+  padding: 7px 0 0 18px;
+}

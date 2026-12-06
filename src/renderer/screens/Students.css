@@ -1,0 +1,40 @@
+.students-filters {
+  align-items: flex-end;
+}
+
+.students-search {
+  min-width: 220px;
+}
+
+.students-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 38px;
+  cursor: pointer;
+}
+
+.students-check input {
+  width: 18px;
+  height: 18px;
+}
+
+.students-table {
+  overflow-x: auto;
+}
+
+.students-table td {
+  white-space: nowrap;
+}
+
+.students-table .students-name {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.students-table td.students-msg {
+  white-space: normal;
+  min-width: 260px;
+  color: var(--muted);
+}

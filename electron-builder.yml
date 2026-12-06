@@ -1,0 +1,36 @@
+appId: org.counselorscheduler.app
+productName: Counselor Scheduler
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+publish: null
+
+win:
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  perMachine: false # installs for the current user, no administrator password needed
+  artifactName: CounselorScheduler-Setup-${version}.${ext}
+portable:
+  # single file, runs without installing; useful on locked-down school computers
+  artifactName: CounselorScheduler-Portable-${version}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [universal]
+  category: public.app-category.education
+  artifactName: CounselorScheduler-${version}-mac.${ext}
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Education
+  maintainer: Counselor Scheduler <noreply@example.com>
+  artifactName: CounselorScheduler-${version}.${ext}
